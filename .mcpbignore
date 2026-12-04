@@ -1,0 +1,8 @@
+test/
+.env
+.env.*
+.git/
+.gitignore
+*.mcpb
+.DS_Store
+.claude/

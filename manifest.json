@@ -1,0 +1,53 @@
+{
+  "manifest_version": "0.3",
+  "name": "small-improvements",
+  "display_name": "Small Improvements (read-only)",
+  "version": "0.1.0",
+  "description": "Read-only access to your Small Improvements feedback, praise and Quarterly Conversations.",
+  "long_description": "Reads your own Small Improvements data with a personal access token. GET requests only, to a fixed list of API paths on app.small-improvements.com or eu.small-improvements.com.",
+  "author": {
+    "name": "Felix Bailey-Murray"
+  },
+  "license": "UNLICENSED",
+  "keywords": ["small-improvements", "feedback", "performance", "read-only"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "SI_API_TOKEN": "${user_config.api_token}",
+        "SI_REGION": "${user_config.region}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "whoami", "description": "Get the authenticated Small Improvements user." },
+    { "name": "list_feedback", "description": "List feedback you received or gave (summaries)." },
+    { "name": "get_feedback", "description": "Get one feedback item with written answers." },
+    { "name": "list_praise", "description": "List praise you received or gave." },
+    { "name": "list_quarterly_conversations", "description": "List your Quarterly Conversation review cycles." },
+    { "name": "get_quarterly_conversation", "description": "Get one Quarterly Conversation review (experimental)." }
+  ],
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "API token",
+      "description": "Small Improvements personal access token (Profile > Manage > API Access Tokens).",
+      "sensitive": true,
+      "required": true
+    },
+    "region": {
+      "type": "string",
+      "title": "Region",
+      "description": "Data centre: \"app\" (US/global, app.small-improvements.com) or \"eu\" (eu.small-improvements.com). Any other value is rejected.",
+      "default": "app",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20.0.0" }
+  }
+}
