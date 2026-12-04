@@ -6,3 +6,5 @@ test/
 *.mcpb
 .DS_Store
 .claude/
+.githooks/
+.github/
