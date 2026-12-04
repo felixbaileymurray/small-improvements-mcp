@@ -1,74 +1,179 @@
-# Small Improvements (read-only) for Claude Desktop
+# Small Improvements MCP server
 
-This Claude Desktop Extension (`.mcpb`) reads your own Small Improvements feedback, praise and Quarterly Conversations through a personal access token. It sends GET requests only, and only to six fixed API paths on one of two hosts.
+This MCP server gives AI tools read-only access to your Small Improvements data.
 
-## Install
+It can read:
 
-1. Build the bundle (see below) or use an existing `small-improvements.mcpb`.
-2. Open it with Claude Desktop, or drag it onto Settings > Extensions.
-3. Enter:
-   - **API token**: create it in Small Improvements under Profile > Manage > API Access Tokens. Claude Desktop stores it as a sensitive value.
-   - **Region**: `app` for app.small-improvements.com (default) or `eu` for eu.small-improvements.com. Anything else stops the server at startup.
+- Your profile.
+- Feedback that you received or gave, with the written answers.
+- Praise that you received or gave.
+- Your Quarterly Conversations (review cycles).
 
-## Tools
+It cannot change data in Small Improvements.
 
-| Tool | API call (GET) | Notes |
-|---|---|---|
-| `whoami` | `/api/v2/users/me` | Returns id, name, email, role, department and managerId only. The raw response also contains Firebase and Intercom fields, which are dropped. |
-| `list_feedback` | `/api/v2/unified-feedback/your`, `/api/v2/unified-feedback/you-provided` | The API has no filters or paging here. Date filters (creation date) and `limit`/`offset` run locally. |
-| `get_feedback` | `/api/v2/unified-feedback/details/{id}` (received), `/api/v2/unified-feedback/details-you-provided/{id}` (given) | Returns questions grouped under headings, with written answers converted to plain text. |
-| `list_praise` | `/api/v2/praise?recipientId\|authorId&startDate&endDate&limit&offset` | API-side paging. Hides the author when the praise is anonymous. |
-| `list_quarterly_conversations` | `/api/v2/review/yourReviews` | Quarterly Conversations are review cycles. Filters on cycle name (default `quarter`; pass `""` for all). Returns structure and status only. |
-| `get_quarterly_conversation` | `/api/v2/review/{id}` | Experimental. Raw response, with HTML converted to text and credential-like keys removed. |
+## Get an API token
 
-## Security controls
+1. In Small Improvements, go to **Profile > Manage > API Access Tokens**.
+2. Create a token.
+3. Keep the token. You use it in the install procedure.
 
-- The HTTP client sends GET only. Other methods throw before any network call.
-- Paths must match an explicit regex allowlist. IDs must match `[A-Za-z0-9_*-]{1,64}`. Paths containing traversal, `%`, `?`, `#` or `//` are rejected. Query parameters are allowlisted per path.
-- HTTPS to `app.small-improvements.com` or `eu.small-improvements.com` only. `redirect: "error"`, a 15-second timeout and a 5 MB response cap apply to every request.
-- The token is read from `SI_API_TOKEN` once and then deleted from `process.env`. It is never written to disk or logs. All tool output and error text runs through redaction of the token value and any `Bearer …` string.
-- API error bodies are never included in errors. Feedback content is never logged. The only log line is a startup message naming the host.
+Treat the token as a password. Do not put it in chat, code or shared files.
+
+## Install in Claude Desktop
+
+1. Download `small-improvements.mcpb` from the [latest release](https://github.com/felixbaileymurray/small-improvements-mcp/releases/latest).
+2. Open the file. Claude Desktop shows the install page.
+3. Click **Install**.
+4. Paste your token into **API token**.
+5. Keep **Region** as `app`. Use `eu` only if your company uses `eu.small-improvements.com`.
+6. Make sure that the extension is on.
+
+Claude Desktop contains Node.js. You do not have to install it.
+
+## Install in other AI tools
+
+Tested: Claude Desktop only. The other tools use standard MCP configuration but are not tested.
+
+### 1. Get the server
+
+You must have Node.js 20 or later and git.
+
+```bash
+git clone https://github.com/felixbaileymurray/small-improvements-mcp.git ~/small-improvements-mcp
+```
+
+```bash
+cd ~/small-improvements-mcp && npm ci --omit=dev
+```
+
+In the steps that follow, replace `/Users/YOU` with your home folder. To find it, run `echo $HOME`.
+
+### 2. Store the token (macOS)
+
+Run this command. Paste the token when the command asks for the password.
+
+```bash
+security add-generic-password -s small-improvements-mcp -a "$USER" -w
+```
+
+The token is now in your macOS Keychain. The configurations below contain no secret.
+
+On Windows or Linux: do not set `SI_TOKEN_SOURCE`. Set `SI_API_TOKEN` to your token in the `env` block. The token is then in a plain-text file. Protect that file.
+
+### 3. Add the server to your tool
+
+**Claude Code**
+
+```bash
+claude mcp add --scope user --env SI_TOKEN_SOURCE=keychain --env SI_REGION=app small-improvements -- node /Users/YOU/small-improvements-mcp/server/index.js
+```
+
+**VS Code (GitHub Copilot)**: add to `~/.copilot/mcp-config.json`.
+
+```json
+{
+  "mcpServers": {
+    "small-improvements": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/Users/YOU/small-improvements-mcp/server/index.js"],
+      "env": { "SI_TOKEN_SOURCE": "keychain", "SI_REGION": "app" },
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+**Cursor**: add to `~/.cursor/mcp.json`.
+
+**Gemini CLI**: add to `~/.gemini/settings.json`.
+
+```json
+{
+  "mcpServers": {
+    "small-improvements": {
+      "command": "node",
+      "args": ["/Users/YOU/small-improvements-mcp/server/index.js"],
+      "env": { "SI_TOKEN_SOURCE": "keychain", "SI_REGION": "app" }
+    }
+  }
+}
+```
+
+**OpenAI Codex CLI**: add to `~/.codex/config.toml`.
+
+```toml
+[mcp_servers.small-improvements]
+command = "node"
+args = ["/Users/YOU/small-improvements-mcp/server/index.js"]
+env = { SI_TOKEN_SOURCE = "keychain", SI_REGION = "app" }
+```
+
+Restart the tool after you change its configuration.
+
+## Use
+
+Ask the AI tool in plain language. Examples:
+
+- "Who am I in Small Improvements?"
+- "List the feedback I received this year."
+- "Show the answers in feedback item <ID>."
+- "Summarise the praise I received since January."
+- "List my Quarterly Conversations."
+
+| Tool | Function |
+|---|---|
+| `whoami` | Shows your name, email, role and manager ID. |
+| `list_feedback` | Lists feedback that you received or gave. You can filter by date. |
+| `get_feedback` | Shows one feedback item with its questions and answers. |
+| `list_praise` | Lists praise that you received or gave. You can filter by date. |
+| `list_quarterly_conversations` | Lists review cycles that have "quarter" in the name. |
+| `get_quarterly_conversation` | Shows one review. This tool is experimental. |
+
+## Security
+
+**Token storage**
+
+- Claude Desktop: you enter the token during the extension setup. Claude Desktop keeps it as a sensitive value and gives it to the server when the server starts.
+- Other tools on macOS: the server reads the token from your Keychain when it starts. Configuration files contain no secret.
+- The server removes the token from its environment after it reads it.
+
+**The AI model does not see the token**
+
+- The token goes only to the server process. It is not in prompts, tool calls or tool results.
+- The server removes the token from all tool results and error messages.
+- The server does not write the token to disk or logs.
+
+**The server can only read**
+
+- The server sends only GET requests. It refuses all other methods.
+- The server calls only six fixed API paths. It refuses all other paths and query parameters.
+- The server connects only to `app.small-improvements.com` or `eu.small-improvements.com`, with HTTPS.
+- The server refuses redirects. It stops a request after 15 seconds or 5 MB.
+- The server does not log feedback text.
+
+**Your responsibility**
+
+- Some AI tools can run shell commands. With your approval, such a tool can read anything that your user account can read, including your Keychain. Read each command before you approve it.
+- The token has the same read access as your Small Improvements account.
+- If you think that the token is exposed, delete it in Small Improvements. Then create a new token.
+
+## Limits
+
+- `get_quarterly_conversation` shows the raw API data. Small Improvements does not document its format.
+- `list_feedback` gets all feedback from the API and then filters it. Large accounts can be slow.
+- The `eu` region is not tested.
 
 ## Develop
 
-Requires Node 20 or later. There are no dev dependencies; tests use `node:test` with a mocked `fetch`.
-
 ```bash
-npm install
+npm install && npm test
 ```
 
-```bash
-npm test
-```
-
-## Keeping tokens out of git
-
-- Never put a real token in code, tests, docs or a copied `claude_desktop_config.json`. Claude Desktop keeps it in the OS keychain.
-- Turn on the gitleaks pre-commit hook after cloning:
-
-```bash
-brew install gitleaks
-```
-
-```bash
-git config core.hooksPath .githooks
-```
-
-- CI runs gitleaks across the full history on every push and pull request, and GitHub push protection is enabled on the repository.
-
-## Pack
+To build the Claude Desktop file:
 
 ```bash
 npm run pack
 ```
 
-This runs `npm ci --omit=dev` and then `npx @anthropic-ai/mcpb pack`. `.mcpbignore` keeps tests and `.env` files out of the bundle. `node_modules` is excluded from git but included in the bundle.
-
-## Unverified
-
-- [EVIDENCE NEEDED: authenticated response from `eu.small-improvements.com` confirming the same `/api/v2` paths. Unauthenticated probes return 401 for every path, so they prove nothing.]
-- [EVIDENCE NEEDED: `/api/v2/review/{id}` response shape. The vendor spec defines `ReviewDto` as an empty object, and no sample exists. The tool passes the response through sanitised.]
-- [EVIDENCE NEEDED: date format for `/api/v2/praise` `startDate`/`endDate`. `yyyy-MM-dd` is assumed from prior usage; the spec states no format.]
-- [EVIDENCE NEEDED: whether your organisation names Quarterly Conversation cycles with "quarter". Adjust `cycleNameFilter` if not.]
-- Response shapes for the feedback, praise and review list endpoints come from sample responses, because the vendor spec defines them as empty objects.
-- The Node version that Claude Desktop bundles is not published. The code targets Node 20 APIs.
+The repository blocks secrets with a gitleaks pre-commit hook, a CI scan and GitHub push protection. To turn on the hook after you clone, run `git config core.hooksPath .githooks`.
