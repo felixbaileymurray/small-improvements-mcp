@@ -87,7 +87,14 @@ test('responses over the size cap are rejected (declared and streamed)', async (
 
 test('timeouts surface a clean error', async () => {
   const client = make(
-    (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason))),
+    (url, init) =>
+      new Promise((_, reject) => {
+        const keepAlive = setTimeout(() => reject(new Error('mock never aborted')), 5_000);
+        init.signal.addEventListener('abort', () => {
+          clearTimeout(keepAlive);
+          reject(init.signal.reason);
+        });
+      }),
     { timeoutMs: 20 },
   );
   await assert.rejects(client.get('/api/v2/users/me'), /timed out/);
