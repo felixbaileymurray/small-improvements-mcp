@@ -1,6 +1,6 @@
-# Small Improvements MCP server
+# Small Improvements for Claude Desktop
 
-This MCP server gives AI tools read-only access to your Small Improvements data.
+This extension gives Claude Desktop read-only access to your Small Improvements data.
 
 It can read:
 
@@ -17,9 +17,9 @@ It cannot change data in Small Improvements.
 2. Create a token.
 3. Keep the token. You use it in the install procedure.
 
-Treat the token as a password. Do not put it in chat, code or shared files.
+Treat the token as a password. Do not put it in chat, email or shared files.
 
-## Install in Claude Desktop
+## Install
 
 1. Download `small-improvements.mcpb` from the [latest release](https://github.com/felixbaileymurray/small-improvements-mcp/releases/latest).
 2. Open the file. Claude Desktop shows the install page.
@@ -28,92 +28,11 @@ Treat the token as a password. Do not put it in chat, code or shared files.
 5. Keep **Region** as `app`. Use `eu` only if your company uses `eu.small-improvements.com`.
 6. Make sure that the extension is on.
 
-Claude Desktop contains Node.js. You do not have to install it.
-
-## Install in other AI tools
-
-Tested: Claude Desktop only. The other tools use standard MCP configuration but are not tested.
-
-### 1. Get the server
-
-You must have Node.js 20 or later and git.
-
-```bash
-git clone https://github.com/felixbaileymurray/small-improvements-mcp.git ~/small-improvements-mcp
-```
-
-```bash
-cd ~/small-improvements-mcp && npm ci --omit=dev
-```
-
-In the steps that follow, replace `/Users/YOU` with your home folder. To find it, run `echo $HOME`.
-
-### 2. Store the token (macOS)
-
-Run this command. Paste the token when the command asks for the password.
-
-```bash
-security add-generic-password -s small-improvements-mcp -a "$USER" -w
-```
-
-The token is now in your macOS Keychain. The configurations below contain no secret.
-
-On Windows or Linux: do not set `SI_TOKEN_SOURCE`. Set `SI_API_TOKEN` to your token in the `env` block. The token is then in a plain-text file. Protect that file.
-
-### 3. Add the server to your tool
-
-**Claude Code**
-
-```bash
-claude mcp add --scope user --env SI_TOKEN_SOURCE=keychain --env SI_REGION=app small-improvements -- node /Users/YOU/small-improvements-mcp/server/index.js
-```
-
-**VS Code (GitHub Copilot)**: add to `~/.copilot/mcp-config.json`.
-
-```json
-{
-  "mcpServers": {
-    "small-improvements": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["/Users/YOU/small-improvements-mcp/server/index.js"],
-      "env": { "SI_TOKEN_SOURCE": "keychain", "SI_REGION": "app" },
-      "tools": ["*"]
-    }
-  }
-}
-```
-
-**Cursor**: add to `~/.cursor/mcp.json`.
-
-**Gemini CLI**: add to `~/.gemini/settings.json`.
-
-```json
-{
-  "mcpServers": {
-    "small-improvements": {
-      "command": "node",
-      "args": ["/Users/YOU/small-improvements-mcp/server/index.js"],
-      "env": { "SI_TOKEN_SOURCE": "keychain", "SI_REGION": "app" }
-    }
-  }
-}
-```
-
-**OpenAI Codex CLI**: add to `~/.codex/config.toml`.
-
-```toml
-[mcp_servers.small-improvements]
-command = "node"
-args = ["/Users/YOU/small-improvements-mcp/server/index.js"]
-env = { SI_TOKEN_SOURCE = "keychain", SI_REGION = "app" }
-```
-
-Restart the tool after you change its configuration.
+You do not have to install other software.
 
 ## Use
 
-Ask the AI tool in plain language. Examples:
+Ask Claude in plain language. Examples:
 
 - "Who am I in Small Improvements?"
 - "List the feedback I received this year."
@@ -132,31 +51,31 @@ Ask the AI tool in plain language. Examples:
 
 ## Security
 
-**Token storage**
+**Your token**
 
-- Claude Desktop: you enter the token during the extension setup. Claude Desktop keeps it as a sensitive value and gives it to the server when the server starts.
-- Other tools on macOS: the server reads the token from your Keychain when it starts. Configuration files contain no secret.
-- The server removes the token from its environment after it reads it.
+- You enter the token in the Claude Desktop extension settings. Claude Desktop keeps it as a sensitive value.
+- Claude Desktop gives the token to the extension when the extension starts. The extension removes it from its environment after it reads it.
+- The AI model does not see the token. The token is not in prompts, tool calls or tool results.
+- The extension removes the token from all tool results and error messages. It does not write the token to disk or logs.
 
-**The AI model does not see the token**
+**The extension can only read**
 
-- The token goes only to the server process. It is not in prompts, tool calls or tool results.
-- The server removes the token from all tool results and error messages.
-- The server does not write the token to disk or logs.
+- The extension sends only GET requests. It refuses all other methods.
+- The extension calls only six fixed API paths. It refuses all other paths and query parameters.
+- The extension connects only to `app.small-improvements.com` or `eu.small-improvements.com`, with HTTPS.
+- The extension refuses redirects. It stops a request after 15 seconds or 5 MB.
+- The extension does not log feedback text.
 
-**The server can only read**
+**Supported apps**
 
-- The server sends only GET requests. It refuses all other methods.
-- The server calls only six fixed API paths. It refuses all other paths and query parameters.
-- The server connects only to `app.small-improvements.com` or `eu.small-improvements.com`, with HTTPS.
-- The server refuses redirects. It stops a request after 15 seconds or 5 MB.
-- The server does not log feedback text.
+- Use this extension only in Claude Desktop.
+- Do not configure it in coding tools or other tools that can run commands on your computer. Those tools can read files and secrets that your user account can read.
 
-**Your responsibility**
+**If your token is exposed**
 
-- Some AI tools can run shell commands. With your approval, such a tool can read anything that your user account can read, including your Keychain. Read each command before you approve it.
-- The token has the same read access as your Small Improvements account.
-- If you think that the token is exposed, delete it in Small Improvements. Then create a new token.
+1. Delete the token in Small Improvements.
+2. Create a new token.
+3. Paste the new token into the extension settings.
 
 ## Limits
 
@@ -170,7 +89,7 @@ Ask the AI tool in plain language. Examples:
 npm install && npm test
 ```
 
-To build the Claude Desktop file:
+To build `small-improvements.mcpb`:
 
 ```bash
 npm run pack

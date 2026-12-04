@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "small-improvements",
   "display_name": "Small Improvements (read-only)",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Read-only access to your Small Improvements feedback, praise and Quarterly Conversations.",
-  "long_description": "Reads your own Small Improvements data. Sends GET requests only, to six fixed API paths. The token goes to the server process only, never to the model.",
+  "long_description": "Reads your own Small Improvements data. Sends GET requests only, to six fixed API paths. The token goes to the extension process only, never to the model.",
   "author": {
     "name": "Felix Bailey-Murray"
   },

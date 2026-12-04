@@ -3,16 +3,16 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createClient, SiError } from './client.js';
 import { createTools, runTool } from './tools.js';
-import { loadToken } from './token.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 
 async function main() {
+  const token = process.env.SI_API_TOKEN;
   const region = process.env.SI_REGION;
+  delete process.env.SI_API_TOKEN;
+
   let client;
   try {
-    const token = await loadToken(process.env);
-    delete process.env.SI_API_TOKEN;
     client = createClient({ token, region });
   } catch (err) {
     console.error(`[small-improvements] ${err instanceof SiError ? err.message : 'Failed to start.'}`);
