@@ -127,8 +127,8 @@ Ask the AI tool in plain language. Examples:
 | `list_feedback` | Lists feedback that you received or gave. You can filter by date. |
 | `get_feedback` | Shows one feedback item with its questions and answers. |
 | `list_praise` | Lists praise that you received or gave. You can filter by date. |
-| `list_quarterly_conversations` | Lists review cycles that have "quarter" in the name. |
-| `get_quarterly_conversation` | Shows one review. This tool is experimental. |
+| `list_quarterly_conversations` | Lists review cycles that have "quarter" or Q1 to Q4 in the name, newest first. You can set a different name filter. |
+| `get_quarterly_conversation` | Shows the structure of one review: dates, people, timeline and question order. |
 
 ## Security
 
@@ -160,7 +160,7 @@ Ask the AI tool in plain language. Examples:
 
 ## Limits
 
-- `get_quarterly_conversation` shows the raw API data. Small Improvements does not document its format.
+- The API does not give the answer text of reviews. The Quarterly Conversation tools show structure and status only.
 - `list_feedback` gets all feedback from the API and then filters it. Large accounts can be slow.
 - The `eu` region is not tested.
 

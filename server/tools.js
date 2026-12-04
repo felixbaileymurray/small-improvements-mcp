@@ -147,6 +147,8 @@ function page(items, offset, limit) {
   return { total: items.length, offset, limit, nextOffset: next < items.length ? next : null, items: slice };
 }
 
+const DEFAULT_CYCLE_PATTERN = /quarter|\bQ[1-4]\b/i;
+
 const FEEDBACK_PATHS = {
   received: { list: '/api/v2/unified-feedback/your', detail: (id) => `/api/v2/unified-feedback/details/${id}` },
   given: { list: '/api/v2/unified-feedback/you-provided', detail: (id) => `/api/v2/unified-feedback/details-you-provided/${id}` },
@@ -220,20 +222,25 @@ export function createTools(client) {
 
     list_quarterly_conversations: {
       description:
-        'Your Quarterly Conversations, which are review cycles. Filters your review cycles by cycle name (case-insensitive, default "quarter"); pass an empty string to list all review cycles. Structure only: cycle, dates, roles, reviewers, assessment status.',
-      inputSchema: { cycleNameFilter: z.string().max(100).default('quarter') },
-      handler: async ({ cycleNameFilter = 'quarter' }) => {
+        'Your Quarterly Conversations (review cycles), newest first. By default, lists cycles whose name contains "quarter" or Q1-Q4 (for example "Q3 2026 Performance Conversation"). Set cycleNameFilter to match a different name (case-insensitive substring), or to "" to list all review cycles. Returns structure only: cycle, dates, roles, reviewers, assessment status. The API does not return answer text.',
+      inputSchema: { cycleNameFilter: z.string().max(100).optional() },
+      handler: async ({ cycleNameFilter } = {}) => {
         const list = await client.get('/api/v2/review/yourReviews');
         if (!Array.isArray(list)) throw new SiError('Unexpected response shape for review list.');
-        const needle = cycleNameFilter.trim().toLowerCase();
-        const cycles = list.map(mapReviewCycle).filter((c) => !needle || (c.cycleName ?? '').toLowerCase().includes(needle));
-        return { filter: needle || null, count: cycles.length, cycles };
+        const needle = cycleNameFilter?.trim().toLowerCase();
+        const matches =
+          needle === undefined ? (n) => DEFAULT_CYCLE_PATTERN.test(n) : needle === '' ? () => true : (n) => n.toLowerCase().includes(needle);
+        const cycles = list
+          .map(mapReviewCycle)
+          .filter((c) => matches(c.cycleName ?? ''))
+          .sort((a, b) => (b.underReviewTo ?? b.underReviewFrom ?? '').localeCompare(a.underReviewTo ?? a.underReviewFrom ?? ''));
+        return { filter: needle === undefined ? 'default (quarter or Q1-Q4)' : needle || 'all', count: cycles.length, cycles };
       },
     },
 
     get_quarterly_conversation: {
       description:
-        'EXPERIMENTAL. One review (Quarterly Conversation) by review ID from list_quarterly_conversations. The API publishes no schema for this endpoint, so the response is passed through with HTML converted to text and credential-like fields removed.',
+        'One review by review ID from list_quarterly_conversations. Returns its structure: cycle, dates, people, timeline, question order and permissions. The API does not return answer text. HTML is converted to text and credential-like fields are removed.',
       inputSchema: { id: idSchema },
       handler: async ({ id }) => sanitise(await client.get(`/api/v2/review/${id}`)),
     },

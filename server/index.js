@@ -5,7 +5,7 @@ import { createClient, SiError } from './client.js';
 import { createTools, runTool } from './tools.js';
 import { loadToken } from './token.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 async function main() {
   const region = process.env.SI_REGION;

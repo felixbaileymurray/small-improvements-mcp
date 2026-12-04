@@ -60,13 +60,20 @@ test('list_praise sends the caller ID and paging params', async () => {
   assert.equal(data.items[0].message, 'Nice');
 });
 
-test('list_quarterly_conversations filters review cycles by name', async () => {
+test('list_quarterly_conversations default matches "quarter" or Q1-Q4, newest first', async () => {
   const { call } = setup(ALL_ROUTES);
-  const q = (await call('list_quarterly_conversations', { cycleNameFilter: 'quarter' })).data;
-  assert.deepEqual(q.cycles.map((c) => c.cycleId), ['cyc-q3']);
-  assert.equal(q.cycles[0].reviews[0].id, 'rev-1');
+  const q = (await call('list_quarterly_conversations', {})).data;
+  assert.deepEqual(q.cycles.map((c) => c.cycleId), ['cyc-q4', 'cyc-q3']);
+  assert.equal(q.cycles[1].reviews[0].id, 'rev-1');
+});
+
+test('list_quarterly_conversations custom and empty filters', async () => {
+  const { call } = setup(ALL_ROUTES);
+  const handover = (await call('list_quarterly_conversations', { cycleNameFilter: 'handover' })).data;
+  assert.deepEqual(handover.cycles.map((c) => c.cycleId), ['cyc-handover']);
   const all = (await call('list_quarterly_conversations', { cycleNameFilter: '' })).data;
-  assert.equal(all.count, 2);
+  assert.equal(all.count, 4);
+  assert.equal(all.cycles[0].cycleId, 'cyc-q4');
 });
 
 test('get_quarterly_conversation strips HTML and credential-like keys', async () => {

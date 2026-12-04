@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "small-improvements",
   "display_name": "Small Improvements (read-only)",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Read-only access to your Small Improvements feedback, praise and Quarterly Conversations.",
   "long_description": "Reads your own Small Improvements data. Sends GET requests only, to six fixed API paths. The token goes to the server process only, never to the model.",
   "author": {
@@ -48,11 +48,11 @@
     },
     {
       "name": "list_quarterly_conversations",
-      "description": "List your Quarterly Conversation review cycles."
+      "description": "List your Quarterly Conversation review cycles, newest first."
     },
     {
       "name": "get_quarterly_conversation",
-      "description": "Get one Quarterly Conversation review (experimental)."
+      "description": "Get the structure of one review (no answer text)."
     }
   ],
   "user_config": {

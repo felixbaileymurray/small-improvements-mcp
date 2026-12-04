@@ -77,4 +77,14 @@ export const REVIEWS = [
     cycle: { id: 'cyc-annual', name: '2025 Performance Review', underReviewFrom: '2025-01-01', underReviewTo: '2025-12-31' },
     reviews: [],
   },
+  {
+    id: 'rc3',
+    cycle: { id: 'cyc-q4', name: 'Q4 2026 Performance Conversation', underReviewFrom: '2026-10-01', underReviewTo: '2026-12-31' },
+    reviews: [],
+  },
+  {
+    id: 'rc4',
+    cycle: { id: 'cyc-handover', name: 'Handover Conversation  ', underReviewFrom: '2026-02-01', underReviewTo: '2026-02-28' },
+    reviews: [],
+  },
 ];
